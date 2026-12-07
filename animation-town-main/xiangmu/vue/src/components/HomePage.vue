@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import Toast from './Toast.vue'
 import GameHall from './GameHall.vue'
 import FriendChat from './FriendChat.vue'
@@ -156,6 +156,45 @@ function nextBanner() {              // 进度条动画结束后自动切下一�
 }
 function pickBanner(i) { bannerIdx.value = i }   // 手动切换：进度条重挂 key，动画从头开始
 function toggleBanner() { manualPaused.value = !manualPaused.value }
+
+// ============================================================
+// 3D 动画小镇（首页内嵌查看器）
+// ------------------------------------------------------------
+// 资源放在 public/3d-town，Vite 会原样输出。两个 glb 加起来约 35MB，
+// 所以等区块滚动进入视野时才挂载 iframe，避免拖慢首屏。
+// ============================================================
+const town3dEl = ref(null)
+const town3dActive = ref(false)
+let town3dObserver = null
+
+function openTown3dFull() {
+  window.open('/3d-town/viewer_combined.html', '_blank', 'noopener')
+}
+
+function setupTown3dObserver() {
+  if (town3dActive.value) return
+  if (!town3dEl.value || typeof IntersectionObserver === 'undefined') {
+    town3dActive.value = true
+    return
+  }
+  town3dObserver = new IntersectionObserver((entries) => {
+    if (entries.some(e => e.isIntersecting)) {
+      town3dActive.value = true
+      town3dObserver.disconnect()
+      town3dObserver = null
+    }
+  }, { rootMargin: '150px' })
+  town3dObserver.observe(town3dEl.value)
+}
+
+onBeforeUnmount(() => {
+  if (town3dObserver) {
+    town3dObserver.disconnect()
+    town3dObserver = null
+  }
+})
+
+watch(tab, (v) => { if (v === 'home') setupTown3dObserver() }, { flush: 'post' })
 
 // 飙升榜（右上角紧凑榜单）
 const rankList = computed(() => byHot.value.slice(0, 5))
@@ -452,7 +491,10 @@ function relativeTime(ts) {
   try { return new Date(ts).toLocaleDateString('zh-CN') } catch (e) { return '' }
 }
 
-onMounted(() => { load(); loadHistory(); loadFriends(); loadRequests() })
+onMounted(() => {
+  load(); loadHistory(); loadFriends(); loadRequests()
+  setupTown3dObserver()
+})
 </script>
 
 <template>
@@ -636,6 +678,34 @@ onMounted(() => { load(); loadHistory(); loadFriends(); loadRequests() })
                 @animationend="nextBanner"
               ></i>
             </div>
+          </section>
+
+          <!-- ============ 3D 动画小镇（首页内嵌） ============ -->
+          <section ref="town3dEl" class="sec town3d-sec">
+            <div class="sec-row">
+              <h2 class="sec-h">🏰 3D 动画小镇</h2>
+              <button class="town3d-full" type="button" @click="openTown3dFull">⛶ 全屏查看</button>
+            </div>
+            <div class="town3d-box">
+              <img
+                v-if="!town3dActive"
+                class="town3d-poster"
+                src="/3d-town/preview.png"
+                alt="3D 动画小镇预览"
+                @click="town3dActive = true"
+              />
+              <iframe
+                v-else
+                class="town3d-iframe"
+                src="/3d-town/viewer_combined.html"
+                title="3D 动画小镇"
+                allow="fullscreen"
+                referrerpolicy="no-referrer"
+              ></iframe>
+            </div>
+            <p class="town3d-tip">
+              🖱️ 拖动旋转 · 滚轮缩放 · WASD 操控小人漫步 · 点「全屏查看」玩得更尽兴
+            </p>
           </section>
 
           <!-- ============ 飙升榜（横向紧凑） ============ -->
@@ -1343,6 +1413,27 @@ onMounted(() => { load(); loadHistory(); loadFriends(); loadRequests() })
 .pc-btn:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(140, 140, 220, .48); }
 .pc-btn:active { transform: scale(.97); }
 
+/* ============ 3D 动画小镇 ============ */
+.town3d-sec .sec-h { margin-bottom: 12px; }
+.town3d-full {
+  border: 1px solid rgba(109, 184, 255, .55); cursor: pointer; font-family: var(--font);
+  background: #fff; color: #5b8fd6; font-size: 12px;
+  padding: 7px 14px; border-radius: 999px; margin-bottom: 12px;
+  box-shadow: 0 3px 10px rgba(120, 140, 190, .10); transition: .18s;
+}
+.town3d-full:hover { color: #fff; border-color: transparent; background: linear-gradient(120deg, #6db8ff, #57a4f5); }
+.town3d-box {
+  position: relative; width: 100%; height: 460px;
+  border-radius: 20px; overflow: hidden;
+  border: 1px solid var(--line);
+  background: linear-gradient(160deg, #eaf2ff 0%, #f7f0ff 55%, #ffeaf2 100%);
+  box-shadow: 0 14px 34px rgba(120, 140, 190, .18);
+  animation: fadeUp .45s ease both;
+}
+.town3d-poster { width: 100%; height: 100%; display: block; object-fit: cover; cursor: pointer; }
+.town3d-iframe { width: 100%; height: 100%; display: block; border: 0; }
+.town3d-tip { margin: 10px 2px 0; font-size: 12px; color: var(--ink-soft); }
+
 .sec-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .sec-h {
   margin: 0 0 14px; font-size: 20px; color: var(--ink); letter-spacing: 1px;
@@ -1507,6 +1598,8 @@ onMounted(() => { load(); loadHistory(); loadFriends(); loadRequests() })
     width: 38px; height: 38px; border-radius: 12px; font-size: 18px; cursor: pointer; flex-shrink: 0;
   }
   .top-name { display: none; }
+  .town3d-box { height: 320px; }
+  .town3d-tip { font-size: 11px; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 }
 
