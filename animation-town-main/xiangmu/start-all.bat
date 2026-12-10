@@ -29,7 +29,7 @@ echo  ==========================================
 echo.
 
 rem ---------- 0. ��� Java ----------
-echo  [0/6] ��� Java...
+echo  [0/7] ��� Java...
 if defined JAVA_HOME (
     echo        JAVA_HOME = !JAVA_HOME! [OK]
 ) else (
@@ -47,7 +47,7 @@ if defined JAVA_HOME (
 )
 
 rem ---------- 1. ��� Maven ----------
-echo  [1/6] ��� Maven...
+echo  [1/7] ��� Maven...
 if exist "%MVN%" (
     echo        ʹ����Ŀ�Դ� Maven: %MVN% [OK]
 ) else (
@@ -64,7 +64,7 @@ if exist "%MVN%" (
 )
 
 rem ---------- 2. ��� MySQL ----------
-echo  [2/6] ��� MySQL ����(3306)...
+echo  [2/7] ��� MySQL ����(3306)...
 powershell -NoProfile -Command "$c=New-Object Net.Sockets.TcpClient;try{$c.Connect('127.0.0.1',3306);exit 0}catch{exit 1}finally{$c.Close()}" >nul 2>&1
 if errorlevel 1 (
     echo        [����] MySQL δ����! �������� MySQL ���������б��ű���
@@ -75,7 +75,7 @@ if errorlevel 1 (
 echo        MySQL ���� [OK]
 
 rem ---------- 3. ��ʼ��/ͬ�����ݿ�(�ű����ݵ�, ÿ�ζ���) ----------
-echo  [3/6] ������ݿ� animation_town...
+echo  [3/7] ������ݿ� animation_town...
 if not exist "%MYSQL_EXE%" (
     echo        [����] δ�ҵ� mysql.exe, �������ݿ���^(�����Ѵ��ڲ�Ӱ������^)
 ) else (
@@ -100,7 +100,7 @@ if not exist "%MYSQL_EXE%" (
 )
 
 rem ---------- 4. ������� ----------
-echo  [4/6] ������� Spring Boot (8081)...
+echo  [4/7] ������� Spring Boot (8081)...
 powershell -NoProfile -Command "$c=New-Object Net.Sockets.TcpClient;try{$c.Connect('127.0.0.1',8081);exit 0}catch{exit 1}finally{$c.Close()}" >nul 2>&1
 if not errorlevel 1 (
     echo        �����������, ���� [OK]
@@ -123,7 +123,7 @@ if not errorlevel 1 (
 )
 
 rem ---------- 5. ����ǰ�� ----------
-echo  [5/6] ����ǰ�� Vite (5173)...
+echo  [5/7] ����ǰ�� Vite (5173)...
 
 rem -- ̽�� npm: ����ϵͳ PATH����γ�����װλ�� --
 set "NPM="
@@ -180,6 +180,17 @@ echo    ȫ������! ����������Զ���
 echo    �ֶ�����: http://localhost:5173
 echo  ==========================================
 echo.
+
+rem ---------- 6. LibreCorsa Racing Game (3000) ----------
+echo  [6/7] Start LibreCorsa racing game (3000)...
+if exist "%ROOT%start-librecorsa.bat" (
+    call :free_port 3000
+    start "librecorsa-game" "%ROOT%start-librecorsa.bat"
+    echo        Game server starting: Game Hall card / side menu Racing
+) else (
+    echo        [SKIP] start-librecorsa.bat not found
+)
+
 start http://localhost:5173
 pause
 goto :eof

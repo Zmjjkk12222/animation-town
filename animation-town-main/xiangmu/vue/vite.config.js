@@ -25,6 +25,13 @@ export default defineConfig({
         target: 'ws://localhost:8081',
         ws: true,
         changeOrigin: true
+      },
+      // LibreCorsa 赛车模拟器：独立 Next.js 服务(3000)，
+      // 用同域前缀代理给游戏大厅 iframe，避免跨域/Origin 限制。
+      '/librecorsa': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+        ws: true
       }
     }
   }

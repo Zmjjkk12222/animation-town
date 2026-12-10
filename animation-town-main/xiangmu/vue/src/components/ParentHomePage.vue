@@ -74,6 +74,20 @@ function openHorrorGame() {
   sideOpen.value = false
 }
 
+/** 侧边栏「赛车模拟」：一键切到游戏乐园并打开 LibreCorsa */
+function openRacingGame() {
+  requestOpenGame('librecorsa')
+  tab.value = 'game'
+  sideOpen.value = false
+}
+
+/** 侧边栏「像素赛车」：一键切到游戏乐园并打开像素赛车（本地静态伪 3D 竞速） */
+function openPixelRacer() {
+  requestOpenGame('pixel-racer')
+  tab.value = 'game'
+  sideOpen.value = false
+}
+
 // ============================================================
 // 分类配色（与儿童首页保持一致，避免两套视觉）
 // ============================================================
@@ -241,6 +255,18 @@ onMounted(load)
           <span class="snav-ico">👻</span>
           <span class="snav-txt">恐怖游戏</span>
           <span class="horror-hot">NEW</span>
+        </button>
+
+        <button class="snav racing-entry" type="button" @click="openRacingGame">
+          <span class="snav-ico">🏁</span>
+          <span class="snav-txt">赛车模拟</span>
+          <span class="racing-hot">3D</span>
+        </button>
+
+        <button class="snav pixel-entry" type="button" @click="openPixelRacer">
+          <span class="snav-ico">🕹️</span>
+          <span class="snav-txt">像素赛车</span>
+          <span class="pixel-hot">NEW</span>
         </button>
 
         <button class="snav admin-entry" type="button" @click="emit('go-admin'); sideOpen = false">
@@ -600,6 +626,27 @@ onMounted(load)
 .horror-hot {
   font-size: 9px; font-weight: 800; letter-spacing: .3px;
   color: #fff; background: linear-gradient(135deg, #a06bff, #7240c0);
+  border-radius: 999px; padding: 1px 6px; flex-shrink: 0;
+}
+.racing-entry {
+  background: linear-gradient(135deg, rgba(230, 90, 50, .10), rgba(245, 160, 40, .06));
+  border: 1px solid rgba(230, 120, 60, .30);
+}
+.racing-entry:hover { background: rgba(235, 120, 60, .20); color: #c2511f; }
+.racing-hot {
+  font-size: 9px; font-weight: 800; letter-spacing: .3px;
+  color: #fff; background: linear-gradient(135deg, #ff8a4c, #e04b2c);
+  border-radius: 999px; padding: 1px 6px; flex-shrink: 0;
+}
+/* 像素赛车入口：复古街机蓝绿，和 3D 赛车模拟区分 */
+.pixel-entry {
+  background: linear-gradient(135deg, rgba(40, 170, 160, .10), rgba(90, 140, 230, .06));
+  border: 1px solid rgba(50, 160, 180, .30);
+}
+.pixel-entry:hover { background: rgba(50, 170, 180, .20); color: #1f7a86; }
+.pixel-hot {
+  font-size: 9px; font-weight: 800; letter-spacing: .3px;
+  color: #fff; background: linear-gradient(135deg, #4fd8c0, #2f9fd0);
   border-radius: 999px; padding: 1px 6px; flex-shrink: 0;
 }
 

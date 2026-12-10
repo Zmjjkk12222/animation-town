@@ -5,6 +5,8 @@
  * · 25 款单文件 HTML5 小游戏（MIT，源自 free-html5-games，位于 public/games/）
  *   通过 iframe 嵌入，零外部依赖、离线可玩。
  * · 1 款内置双人游戏「冰娃与火娃」（FireIceGame.vue 直接内嵌渲染）。
+ * · 像素赛车（public/games/pixel-racer，javascript-racer 完整版作为 index.html，
+ *   自带 common.js / images / music 等相对路径资源，同样走 iframe）。
  * · 点击卡片弹出全屏游戏窗口，支持关闭/点击遮罩返回大厅。
  */
 import { ref, onMounted, watch } from 'vue'
@@ -35,6 +37,7 @@ const games = [
   { key: 'pong', name: '弹球对决', en: 'Paddle Duel', icon: '🏓', tag: '双人对战' },
   { key: 'space-shooter', name: '星际巡逻', en: 'Nova Patrol', icon: '🚀', tag: '射击' },
   { key: 'racing-game', name: '落日赛车', en: 'Sunset Sprint', icon: '🏎️', tag: '竞速' },
+  { key: 'pixel-racer', name: '像素赛车', en: 'Pixel Racer · 复古伪 3D 竞速', icon: '🕹️', tag: '竞速' },
   { key: 'sports-game', name: '投篮高手', en: 'Buzzer Hoops', icon: '🏀', tag: '体育' },
   { key: 'tower-defense', name: '森林守卫', en: 'Grove Guard', icon: '🌳', tag: '策略' },
   { key: 'quiz-game', name: '快速问答', en: 'Quick Quiz', icon: '❓', tag: '知识' },
@@ -45,7 +48,9 @@ const games = [
   { key: 'clicker-game', name: '闪电工坊', en: 'Bolt Workshop', icon: '⚡', tag: '休闲' },
   { key: 'game-of-life', name: '生命奥秘', en: 'Game of Life', icon: '🔬', tag: '探索' },
   { key: 'casino-games', name: '幸运摇摇乐', en: 'Reel Rush', icon: '🎰', tag: '休闲' },
-  { key: 'milk-frog-park', name: '午夜奶片', en: '奶蛙乐园 · 第一人称惊悚迷宫', icon: '👻', tag: '恐怖', dark: true }
+  { key: 'milk-frog-park', name: '午夜奶片', en: '奶蛙乐园 · 第一人称惊悚迷宫', icon: '👻', tag: '恐怖', dark: true },
+  // 外部独立服务：LibreCorsa（Next.js，端口 3000，经 Vite /librecorsa 代理）
+  { key: 'librecorsa', name: '自由赛车', en: 'LibreCorsa · 500Hz 赛车模拟', icon: '🏁', tag: '竞速', url: '/librecorsa/' }
 ]
 
 function open(g) { active.value = g }
@@ -76,11 +81,12 @@ watch(gameEntryTick, handleEntry)
 onMounted(handleEntry)
 
 
-// 注意：必须用完整文件名 index.html。
+// 注意：内置小游戏必须用完整文件名 index.html。
 // Vite dev server 会把 /games/<key>/ 这种尾斜杠目录请求 fallback 到 SPA 首页，
 // 而 /games/<key>/index.html 能正确命中 public 静态文件。
 // 这些游戏均为零引用的单文件 HTML，带文件名访问不影响资源解析。
-function iframeUrl(key) { return '/games/' + key + '/index.html' }
+// 外部游戏（如 LibreCorsa）用 url 字段直接走代理前缀。
+function iframeUrl(g) { return g.url || ('/games/' + g.key + '/index.html') }
 </script>
 
 <template>
@@ -111,8 +117,8 @@ function iframeUrl(key) { return '/games/' + key + '/index.html' }
         <div class="gm-body">
           <FireIceGame v-if="active.builtin" :user="user" />
           <iframe
-            v-else :src="iframeUrl(active.key)" :title="active.name"
-            class="gm-frame" allow="autoplay" allowfullscreen
+            v-else :src="iframeUrl(active)" :title="active.name"
+            class="gm-frame" allow="autoplay; gamepad; fullscreen" allowfullscreen
           ></iframe>
         </div>
         <div class="gm-foot">

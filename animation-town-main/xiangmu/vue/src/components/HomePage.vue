@@ -378,6 +378,20 @@ function openHorrorGame() {
   sideOpen.value = false
 }
 
+/** 侧边栏「赛车模拟」：一键切到游戏乐园并打开 LibreCorsa（独立 3D 赛车） */
+function openRacingGame() {
+  requestOpenGame('librecorsa')
+  if (tab.value !== 'game') { tab.value = 'game'; clearKw() }
+  sideOpen.value = false
+}
+
+/** 侧边栏「像素赛车」：一键切到游戏乐园并打开像素赛车（本地静态伪 3D 竞速） */
+function openPixelRacer() {
+  requestOpenGame('pixel-racer')
+  if (tab.value !== 'game') { tab.value = 'game'; clearKw() }
+  sideOpen.value = false
+}
+
 // ============================================================
 // 视频播放器（保留原有逻辑）
 // ============================================================
@@ -521,6 +535,20 @@ onMounted(() => {
           <span class="snav-ico">👻</span>
           <span class="snav-txt">恐怖游戏</span>
           <span class="horror-hot">NEW</span>
+        </button>
+
+        <!-- 赛车模拟入口：一键启动 LibreCorsa -->
+        <button class="snav racing-entry" type="button" @click="openRacingGame">
+          <span class="snav-ico">🏁</span>
+          <span class="snav-txt">赛车模拟</span>
+          <span class="racing-hot">3D</span>
+        </button>
+
+        <!-- 像素赛车入口：一键启动本地像素赛车 -->
+        <button class="snav pixel-entry" type="button" @click="openPixelRacer">
+          <span class="snav-ico">🕹️</span>
+          <span class="snav-txt">像素赛车</span>
+          <span class="pixel-hot">NEW</span>
         </button>
 
         <!-- 后台管理系统入口 -->
@@ -767,13 +795,13 @@ onMounted(() => {
                 <span class="pc-fire">🔥</span>
               </div>
               <div class="pc-text">
-                <h2 class="pc-title">🎮 亲子游戏乐园 · {{ 26 }} 款小游戏</h2>
+                <h2 class="pc-title">🎮 亲子游戏乐园 · {{ 29 }} 款小游戏</h2>
                 <p class="pc-desc">
                   贪吃蛇、俄罗斯方块、打地鼠、换装小屋……点开即玩，全部离线可玩；
                   还有同屏双人的「冰娃与火娃」，和爸爸妈妈一起闯关！
                 </p>
                 <div class="pc-tags">
-                  <span>🎪 26 款游戏</span><span>👨‍👩‍👧 双人同屏</span><span>⌨️ 键盘 / 触屏</span><span>📴 不用联网</span>
+                  <span>🎪 29 款游戏</span><span>👨‍👩‍👧 双人同屏</span><span>⌨️ 键盘 / 触屏</span><span>📴 不用联网</span>
                 </div>
               </div>
               <button class="pc-btn" type="button" @click="tab = 'game'">开始游戏 ▶</button>
@@ -1081,6 +1109,28 @@ onMounted(() => {
 .horror-hot {
   font-size: 9px; font-weight: 800; letter-spacing: .3px;
   color: #fff; background: linear-gradient(135deg, #a06bff, #7240c0);
+  border-radius: 999px; padding: 1px 6px; flex-shrink: 0;
+}
+.racing-entry {
+  background: linear-gradient(135deg, rgba(230, 90, 50, .10), rgba(245, 160, 40, .06));
+  border: 1px solid rgba(230, 120, 60, .30);
+}
+.racing-entry:hover { background: rgba(235, 120, 60, .20); color: #c2511f; }
+.racing-hot {
+  font-size: 9px; font-weight: 800; letter-spacing: .3px;
+  color: #fff; background: linear-gradient(135deg, #ff8a4c, #e04b2c);
+  border-radius: 999px; padding: 1px 6px; flex-shrink: 0;
+}
+
+/* 像素赛车入口：复古街机蓝绿，和 3D 赛车模拟区分 */
+.pixel-entry {
+  background: linear-gradient(135deg, rgba(40, 170, 160, .10), rgba(90, 140, 230, .06));
+  border: 1px solid rgba(50, 160, 180, .30);
+}
+.pixel-entry:hover { background: rgba(50, 170, 180, .20); color: #1f7a86; }
+.pixel-hot {
+  font-size: 9px; font-weight: 800; letter-spacing: .3px;
+  color: #fff; background: linear-gradient(135deg, #4fd8c0, #2f9fd0);
   border-radius: 999px; padding: 1px 6px; flex-shrink: 0;
 }
 
