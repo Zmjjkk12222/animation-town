@@ -50,7 +50,7 @@ const games = [
   { key: 'casino-games', name: '幸运摇摇乐', en: 'Reel Rush', icon: '🎰', tag: '休闲' },
   { key: 'milk-frog-park', name: '午夜奶片', en: '奶蛙乐园 · 第一人称惊悚迷宫', icon: '👻', tag: '恐怖', dark: true },
   // 外部独立服务：LibreCorsa（Next.js，端口 3000，经 Vite /librecorsa 代理）
-  { key: 'librecorsa', name: '自由赛车', en: 'LibreCorsa · 500Hz 赛车模拟', icon: '🏁', tag: '竞速', url: '/librecorsa/' }
+  { key: 'librecorsa', name: '自由赛车', en: 'LibreCorsa · 500Hz 赛车模拟', icon: '🏁', tag: '竞速', url: '/librecorsa', wide: true }
 ]
 
 function open(g) { active.value = g }
@@ -109,7 +109,7 @@ function iframeUrl(g) { return g.url || ('/games/' + g.key + '/index.html') }
 
     <!-- 游戏弹窗 -->
     <div v-if="active" class="gm-mask" @click.self="close">
-      <div class="gm-window" :class="{ dark: active.dark }">
+      <div class="gm-window" :class="{ dark: active.dark, wide: active.wide }">
         <div class="gm-head">
           <span class="gm-title">{{ active.icon }} {{ active.name }}</span>
           <button class="gm-close" type="button" @click="close" aria-label="关闭">✕</button>
@@ -211,6 +211,8 @@ function iframeUrl(g) { return g.url || ('/games/' + g.key + '/index.html') }
 .gm-close:hover { background: #ffe3e8; color: #ff6b81; }
 .gm-body { flex: 1; background: #1e1937; display: flex; min-height: 0; }
 .gm-frame { flex: 1; border: none; width: 100%; height: 100%; background: #fff; }
+/* 外部 3D 游戏：给赛车模拟更大的画面 */
+.gm-window.wide { width: min(1280px, 100%); height: min(820px, 96vh); }
 .gm-body > :deep(div) { flex: 1; }
 /* 恐怖游戏弹窗：深色外壳，配合第一人称迷宫的暗色画面 */
 .gm-window.dark { background: #17131f; }
