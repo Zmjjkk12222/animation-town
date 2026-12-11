@@ -87,7 +87,7 @@ if not exist "%MYSQL_EXE%" (
         exit /b 1
     )
     rem ����ű�������ʽ -D: town_admin.sql ��û�� USE ���, ����� "No database selected"
-    for %%F in (animation_town_data.sql town_admin.sql town_friend.sql town_friend_request.sql town_message.sql town_user_avatar.sql) do (
+    for %%F in (animation_town_data.sql town_admin.sql town_friend.sql town_message.sql town_friend_request.sql town_user_avatar.sql) do (
         "%MYSQL_EXE%" -u%DB_USER% -p%DB_PASS% -D animation_town --default-character-set=utf8mb4 < "%BACKEND%\src\main\resources\sql\%%F" 2>nul
     )
     "%MYSQL_EXE%" -u%DB_USER% -p%DB_PASS% -D animation_town -e "SELECT 1 FROM town_message LIMIT 1;" >nul 2>&1
