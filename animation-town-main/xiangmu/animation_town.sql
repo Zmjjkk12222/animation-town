@@ -11,7 +11,7 @@
  Target Server Version : 80039 (8.0.39)
  File Encoding         : 65001
 
- Date: 26/11/2026 14:55:46
+ Date: 11/12/2026 15:11:20
 */
 
 SET NAMES utf8mb4;
@@ -163,7 +163,7 @@ CREATE TABLE `town_friend`  (
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `uk_pair`(`user_id` ASC, `friend_id` ASC) USING BTREE,
   INDEX `idx_friend`(`friend_id` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 15 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '动画小镇好友表' ROW_FORMAT = DYNAMIC;
+) ENGINE = InnoDB AUTO_INCREMENT = 21 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '动画小镇好友表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of town_friend
@@ -196,7 +196,7 @@ CREATE TABLE `town_friend_request`  (
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `idx_to_status`(`to_id` ASC, `status` ASC) USING BTREE,
   INDEX `idx_from_to`(`from_id` ASC, `to_id` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 3 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '动画小镇好友申请表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 6 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '动画小镇好友申请表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of town_friend_request
@@ -218,7 +218,7 @@ CREATE TABLE `town_message`  (
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `idx_pair`(`from_id` ASC, `to_id` ASC, `id` ASC) USING BTREE,
   INDEX `idx_to_read`(`to_id` ASC, `read_flag` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 8 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '动画小镇好友聊天消息' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 9 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '动画小镇好友聊天消息' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of town_message
@@ -228,6 +228,7 @@ INSERT INTO `town_message` VALUES (3, 1, 20, 'text', '你好', 1, '2026-11-26 14
 INSERT INTO `town_message` VALUES (5, 1, 20, 'emoji', '💪', 1, '2026-11-26 14:45:37');
 INSERT INTO `town_message` VALUES (6, 20, 1, 'emoji', '🙏', 1, '2026-11-26 14:45:43');
 INSERT INTO `town_message` VALUES (7, 1, 20, 'emoji', '😂', 1, '2026-11-26 14:49:13');
+INSERT INTO `town_message` VALUES (8, 20, 1, 'emoji', '😁', 0, '2026-12-11 14:10:10');
 
 -- ----------------------------
 -- Table structure for town_user
@@ -246,7 +247,7 @@ CREATE TABLE `town_user`  (
   `deleted` tinyint NOT NULL DEFAULT 0 COMMENT '逻辑删除：0=未删 / 1=已删',
   PRIMARY KEY (`id`) USING BTREE,
   UNIQUE INDEX `uk_nickname`(`nickname` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 21 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '动画小镇用户表' ROW_FORMAT = DYNAMIC;
+) ENGINE = InnoDB AUTO_INCREMENT = 26 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '动画小镇用户表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
 -- Records of town_user
