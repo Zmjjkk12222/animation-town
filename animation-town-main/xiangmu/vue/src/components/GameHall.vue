@@ -36,7 +36,6 @@ const games = [
   { key: 'board-game', name: '井字棋', en: 'Tic-Tac-Toe', icon: '⭕', tag: '棋类' },
   { key: 'pong', name: '弹球对决', en: 'Paddle Duel', icon: '🏓', tag: '双人对战' },
   { key: 'space-shooter', name: '星际巡逻', en: 'Nova Patrol', icon: '🚀', tag: '射击' },
-  { key: 'racing-game', name: '落日赛车', en: 'Sunset Sprint', icon: '🏎️', tag: '竞速' },
   { key: 'pixel-racer', name: '像素赛车', en: 'Pixel Racer · 复古伪 3D 竞速', icon: '🕹️', tag: '竞速' },
   { key: 'sports-game', name: '投篮高手', en: 'Buzzer Hoops', icon: '🏀', tag: '体育' },
   { key: 'tower-defense', name: '森林守卫', en: 'Grove Guard', icon: '🌳', tag: '策略' },
@@ -52,11 +51,42 @@ const games = [
   // Gogh Strike：从 GitHub 搬入的 3D 油画风第一人称射击（MIT），纯静态资源，
   // 位于 public/games/gogh-strike/，12 位艺术家 + 6v6 bot 对战，走 iframe。
   { key: 'gogh-strike', name: '油画枪战', en: 'Gogh Strike · 梵高小镇颜料大战', icon: '🎨', tag: '3D 对战', wide: true },
-  // 外部独立服务：LibreCorsa（Next.js，端口 3000，经 Vite /librecorsa 代理）
-  { key: 'librecorsa', name: '自由赛车', en: 'LibreCorsa · 500Hz 赛车模拟', icon: '🏁', tag: '竞速', url: '/librecorsa', wide: true }
+  // 「赛车模拟」入口：指向 LibreCorsa 游戏本体。
+  // Vite 将 /librecorsa 同源代理到本机 3000 端口的 Next.js 服务；
+  // LibreCorsa 以 NEXT_PUBLIC_BASE_PATH=/librecorsa 启动，静态资源和路由才能正确加载。
+  // key 保持 librecorsa 不变，左侧栏/家长端入口无需改动。
+  { key: 'librecorsa', name: '赛车模拟 · LibreCorsa', en: 'LibreCorsa · 开源 3D 赛车', icon: '🏁', tag: '竞速', url: '/librecorsa/play?renderer=webgl', wide: true }
 ]
 
-function open(g) { active.value = g }
+/**
+ * LibreCorsa records WebGL context losses in localStorage and then refuses to retry in the
+ * same page ("blocked"). An iframe that is closed/reopened can leave that memory behind, so
+ * clear it before launch. After an actual loss, start on Low once to make the retry lighter.
+ */
+function prepareLibreCorsa() {
+  try {
+    const hadLoss = Boolean(localStorage.getItem('bugesera.gpuLoss'))
+    if (hadLoss) {
+      const raw = localStorage.getItem('bugesera.settings.v1')
+      if (raw) {
+        const settings = JSON.parse(raw)
+        if (settings && typeof settings === 'object' && settings.graphics && typeof settings.graphics === 'object') {
+          settings.graphics.quality = 'low'
+          localStorage.setItem('bugesera.settings.v1', JSON.stringify(settings))
+        }
+      }
+    }
+    localStorage.removeItem('bugesera.gpuLoss')
+    localStorage.removeItem('bugesera.trackLoad')
+  } catch (_) {
+    // Storage unavailable: LibreCorsa will start with its own defaults.
+  }
+}
+
+function open(g) {
+  if (g.key === 'librecorsa') prepareLibreCorsa()
+  active.value = g
+}
 function close() { active.value = null }
 
 /** 接受好友邀请后自动打开「冰娃与火娃」（联机入口就在这个游戏里） */
