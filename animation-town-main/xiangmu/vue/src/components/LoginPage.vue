@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted } from 'vue'
-import Mascot from './Mascot.vue'
+import Mascot3D from './Mascot3D.vue'
 import Toast from './Toast.vue'
 import { useToast, burstConfetti } from '../composables/feedback.js'
 import { loginUser } from '../api/auth.js'
@@ -82,7 +82,7 @@ async function doLogin(e) {
 
 <template>
   <main class="card" :class="{ shake: shaking }">
-    <Mascot variant="login" :mood="mood" />
+    <Mascot3D :mood="mood" />
 
     <h1 class="title">动画小镇</h1>
     <p class="subtitle">{{ mode === 'kid' ? '欢迎回来，小探险家！🎈' : '欢迎回来，守护小镇的大人！🌿' }}</p>
