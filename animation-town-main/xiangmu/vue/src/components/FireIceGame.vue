@@ -942,16 +942,19 @@ function drawChars(t) {
 // ============================================================
 function loop(ts) {
   raf = requestAnimationFrame(loop)
+  // 标签页切到后台时跳过绘制与物理，避免后台持续占用 CPU/GPU；回到前台从当前时间重新计时
+  if (document.hidden) { lastTs = ts; return }
   if (!lastTs) lastTs = ts
   let dt = Math.min((ts - lastTs) / 1000, 0.1)
   lastTs = ts
 
   if (state.value === 'playing') {
     acc += dt
-    const step = 1 / 120
+    // 60Hz 固定物理步长：2D 平台跳跃手感与 120Hz 几乎无差别，但每帧 update 次数减半
+    const step = 1 / 60
     let guard = 0
-    while (acc >= step && guard < 12) { update(step); acc -= step; guard++ }
-    if (guard >= 12) acc = 0
+    while (acc >= step && guard < 6) { update(step); acc -= step; guard++ }
+    if (guard >= 6) acc = 0
   }
   // 联机：把本地角色位置按固定频率发给对手（房主同时带上关卡号）
   if (net.active && state.value === 'playing' && ts - lastPosAt > POS_INTERVAL) {

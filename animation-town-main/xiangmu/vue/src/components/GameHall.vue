@@ -49,6 +49,9 @@ const games = [
   { key: 'game-of-life', name: '生命奥秘', en: 'Game of Life', icon: '🔬', tag: '探索' },
   { key: 'casino-games', name: '幸运摇摇乐', en: 'Reel Rush', icon: '🎰', tag: '休闲' },
   { key: 'milk-frog-park', name: '午夜奶片', en: '奶蛙乐园 · 第一人称惊悚迷宫', icon: '👻', tag: '恐怖', dark: true },
+  // Gogh Strike：从 GitHub 搬入的 3D 油画风第一人称射击（MIT），纯静态资源，
+  // 位于 public/games/gogh-strike/，12 位艺术家 + 6v6 bot 对战，走 iframe。
+  { key: 'gogh-strike', name: '油画枪战', en: 'Gogh Strike · 梵高小镇颜料大战', icon: '🎨', tag: '3D 对战', wide: true },
   // 外部独立服务：LibreCorsa（Next.js，端口 3000，经 Vite /librecorsa 代理）
   { key: 'librecorsa', name: '自由赛车', en: 'LibreCorsa · 500Hz 赛车模拟', icon: '🏁', tag: '竞速', url: '/librecorsa', wide: true }
 ]
@@ -118,7 +121,9 @@ function iframeUrl(g) { return g.url || ('/games/' + g.key + '/index.html') }
           <FireIceGame v-if="active.builtin" :user="user" />
           <iframe
             v-else :src="iframeUrl(active)" :title="active.name"
-            class="gm-frame" allow="autoplay; gamepad; fullscreen" allowfullscreen
+            class="gm-frame"
+            allow="autoplay; gamepad; fullscreen; pointer-lock; xr-spatial-tracking"
+            allowfullscreen
           ></iframe>
         </div>
         <div class="gm-foot">

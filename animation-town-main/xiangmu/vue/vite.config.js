@@ -2,7 +2,28 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [
+    vue(),
+    // 34MB 的 GLB 模型交给浏览器强缓存：首次加载后，重复进入小镇不再重新下载。
+    {
+      name: 'glb-long-cache',
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          if (req.url && req.url.split('?')[0].endsWith('.glb')) {
+            res.setHeader('Cache-Control', 'public, max-age=604800, immutable')
+          }
+          next()
+        })
+      }
+    }
+  ],
+  // 依赖预构建只扫描应用真正入口(src/main.js)，避免 esbuild 误扫 public/ 下
+  // 3D 小镇与奶蛙游戏的原生 importmap 页面，报 "three could not be resolved"。
+  // 这些页面的 three 由各自 HTML 内的 importmap 提供，不需要 npm 包，也不该被预构建。
+  optimizeDeps: {
+    entries: ['src/main.js'],
+    exclude: ['three', 'three/addons/GLTFLoader.js', 'three/addons/OrbitControls.js']
+  },
   server: {
     // 监听所有网卡(true 等价于 0.0.0.0)，本地 localhost 与局域网其他设备均可访问，
     // 不再依赖写死的 LAN IP（原 192.168.68.59 在 IP 变化/换网络时会起不来）。
