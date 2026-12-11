@@ -25,6 +25,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * <p>
  * 消息协议（JSON 文本帧）：
  *   客户端 -> 服务端：
+ *     {t:'ping'}                   心跳保活（服务端回 {t:'pong'}）
  *     {t:'invite', to}             邀请好友（创建待接受房间）
  *     {t:'accept', room}           接受邀请（进入游戏）
  *     {t:'decline', room}          拒绝邀请
@@ -32,6 +33,7 @@ import java.util.concurrent.ThreadLocalRandom;
  *     {t:'leave', room}            离开房间
  *     {t:'pos'|'gem'|'plate'|'dead'|'restart', room, ...}  游戏内消息，原样转发给对方
  *   服务端 -> 客户端：
+ *     pong / presence（好友上下线：{t:'presence', userId, online}）
  *     invited / inviting / start / declined / cancelled / peer-left / peer-online / peer-offline / error
  * <p>
  * 健壮性约定：
@@ -88,6 +90,10 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             }
         }
         log.info("[game-ws] user {} connected", userId);
+
+        // 上线广播：让所有在线好友的好友列表立刻把 TA 点亮，
+        // 不再依赖前端下次拉列表才能看到（修复"已在线好友显示离线"）。
+        broadcastPresence(userId, true);
     }
 
     @Override
@@ -116,6 +122,9 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             room.sendToPeer(userId, "{\"t\":\"peer-offline\"}");
         }
         log.info("[game-ws] user {} disconnected ({})", userId, status);
+
+        // 彻底离线广播：所有在线好友的列表立即把 TA 置灰。
+        broadcastPresence(userId, false);
     }
 
     // ============================================================
@@ -136,6 +145,11 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         try {
             sweep();   // 顺手清掉过期邀请 / 掉线超时的房间，实现很轻（房间数极少）
             switch (t) {
+                case "ping":
+                    // 客户端心跳保活：回 pong 让连接上的写入失败尽早暴露死链，
+                    // 容器会随之关闭会话并触发 afterConnectionClosed 清理注册表
+                    send(session, "{\"t\":\"pong\"}");
+                    break;
                 case "invite":  onInvite(session, userId, msg); break;
                 case "accept":  onAccept(session, userId, msg); break;
                 case "decline": onDecline(userId, msg); break;
@@ -301,6 +315,29 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         if (room == null || !room.isAccepted()) return;
         if (!room.contains(userId)) return;
         room.sendToPeer(userId, msg.toString());
+    }
+
+    // ============================================================
+    // 在线状态广播
+    // ============================================================
+    /**
+     * 上下线广播：把该用户的 presence 变化推给TA的每一位在线好友。
+     * 协议：{t:'presence', userId, online}
+     * 查库失败只跳过广播，不影响连接本身（列表还有 30s 轮询兜底）。
+     */
+    private void broadcastPresence(Long userId, boolean online) {
+        try {
+            String payload = om.createObjectNode()
+                    .put("t", "presence")
+                    .put("userId", userId)
+                    .put("online", online)
+                    .toString();
+            for (Long friendId : friendService.friendIdsOf(userId)) {
+                onlineRegistry.pushAll(friendId, payload);
+            }
+        } catch (Exception e) {
+            log.warn("[game-ws] broadcast presence failed for user {}: {}", userId, e.getMessage());
+        }
     }
 
     // ============================================================

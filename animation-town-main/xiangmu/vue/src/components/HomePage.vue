@@ -9,7 +9,7 @@ import { useToast } from '../composables/feedback.js'
 import { getRecommend, getFavorites, addFavorite, removeFavorite } from '../api/animation.js'
 import { getFriends, searchUsers, applyFriend, getPendingRequests, acceptFriend, declineFriend, removeFriend } from '../api/friend.js'
 import { getUnread } from '../api/message.js'
-import { unreadBy, setUnread, clearUnread } from '../net/realtime.js'
+import { unreadBy, setUnread, clearUnread, onMessage } from '../net/realtime.js'
 import { consumeOpenGame, gameEntryTick, requestOpenGame } from '../composables/gameEntry.js'
 import { startNaiwa } from '../api/naiwa.js'
 
@@ -360,7 +360,60 @@ async function doRemoveFriend(u) {
 }
 
 // 切到"我的好友"页签时刷新列表与申请（在线状态随游戏 WebSocket 变化）
-watch(tab, (v) => { if (v === 'friend') { loadFriends(); loadRequests() } })
+watch(tab, (v) => { if (v === 'friend') { loadFriends(); loadRequests(); startFriendPoll() } else { stopFriendPoll() } })
+
+// ------------------------------------------------------------
+// 好友在线状态实时同步
+// ------------------------------------------------------------
+// 1) 服务端在好友上线/离线时会通过 WebSocket 推 {t:'presence', userId, online}，
+//    收到后立即点亮/置灰列表里对应好友，不再依赖"切一下页签"才刷新；
+// 2) 每 30s 静默轮询一次列表兜底（推送丢失 / 广播前已查库的场景也能自愈）。
+let unsubPresence = null
+let friendPollTimer = null
+const FRIEND_POLL_MS = 30000
+
+/** 就地更新某好友的在线状态，并保持"在线优先、昵称次之"的排序与后端一致 */
+function applyPresence(userId, online) {
+  const id = Number(userId)
+  let changed = false
+  const next = friends.value.map((f) => {
+    if (f.id === id && f.online !== online) {
+      changed = true
+      return { ...f, online }
+    }
+    return f
+  })
+  if (changed) {
+    next.sort((a, b) => {
+      if (a.online !== b.online) return a.online ? -1 : 1
+      return (a.nickname || '').localeCompare(b.nickname || '')
+    })
+    friends.value = next
+  }
+}
+
+/** 静默刷新好友列表：不闪 loading，失败也不打扰用户 */
+async function silentReloadFriends() {
+  if (!props.user || !props.user.id) return
+  try {
+    friends.value = (await getFriends(props.user.id)) || []
+  } catch (e) { /* 兜底轮询失败保持现状 */ }
+}
+
+function startFriendPoll() {
+  stopFriendPoll()
+  friendPollTimer = setInterval(() => {
+    if (typeof document !== 'undefined' && document.hidden) return // 后台标签页不轮询
+    silentReloadFriends()
+  }, FRIEND_POLL_MS)
+}
+
+function stopFriendPoll() {
+  if (friendPollTimer) {
+    clearInterval(friendPollTimer)
+    friendPollTimer = null
+  }
+}
 
 // 接受联机邀请后：切到「亲子游戏乐园」Tab。
 // 真正"打开冰娃与火娃弹窗"由 GameHall 消费同一个信号完成（谁先挂载谁处理）。
@@ -508,6 +561,17 @@ function relativeTime(ts) {
 onMounted(() => {
   load(); loadHistory(); loadFriends(); loadRequests()
   setupTown3dObserver()
+  // 好友上下线实时推送：无论当前在哪个页签都订阅，
+  // 保证切回"好友"页签时状态就是准的
+  unsubPresence = onMessage((msg) => {
+    if (msg.t !== 'presence') return
+    applyPresence(msg.userId, !!msg.online)
+  })
+})
+
+onBeforeUnmount(() => {
+  if (unsubPresence) { unsubPresence(); unsubPresence = null }
+  stopFriendPoll()
 })
 </script>
 

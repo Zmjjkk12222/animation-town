@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import Toast from './Toast.vue'
 import UserProfile from './UserProfile.vue'
 import AvatarImg from './AvatarImg.vue'
@@ -7,6 +7,7 @@ import GameHall from './GameHall.vue'
 import { useToast } from '../composables/feedback.js'
 import { getRecommend, getFavorites, addFavorite, removeFavorite } from '../api/animation.js'
 import { getFriends } from '../api/friend.js'
+import { onMessage } from '../net/realtime.js'
 import { gameEntryTick, requestOpenGame } from '../composables/gameEntry.js'
 import VideoPlayerModal from './VideoPlayerModal.vue'
 import { startNaiwa } from '../api/naiwa.js'
@@ -227,7 +228,74 @@ function go(key) {
   if (key !== 'pick') kw.value = ''
 }
 
-onMounted(load)
+// ------------------------------------------------------------
+// 好友在线状态实时同步
+// 服务端推送 {t:'presence', userId, online} 时就地更新家长好友列表，
+// 概览里的「在线人数」随之即时变化；每 30s 静默轮询一次兜底。
+// ------------------------------------------------------------
+let unsubPresence = null
+let friendPollTimer = null
+const FRIEND_POLL_MS = 30000
+
+function applyPresence(userId, online) {
+  const id = Number(userId)
+  let changed = false
+  const next = friends.value.map((f) => {
+    if (f.id === id && f.online !== online) {
+      changed = true
+      return { ...f, online }
+    }
+    return f
+  })
+  if (changed) {
+    next.sort((a, b) => {
+      if (a.online !== b.online) return a.online ? -1 : 1
+      return (a.nickname || '').localeCompare(b.nickname || '')
+    })
+    friends.value = next
+  }
+}
+
+async function silentReloadFriends() {
+  if (!props.user || !props.user.id) return
+  try {
+    friends.value = (await getFriends(props.user.id)) || []
+  } catch (e) { /* 兜底轮询失败保持现状 */ }
+}
+
+function startFriendPoll() {
+  stopFriendPoll()
+  friendPollTimer = setInterval(() => {
+    if (typeof document !== 'undefined' && document.hidden) return // 后台标签页不轮询
+    silentReloadFriends()
+  }, FRIEND_POLL_MS)
+}
+
+function stopFriendPoll() {
+  if (friendPollTimer) {
+    clearInterval(friendPollTimer)
+    friendPollTimer = null
+  }
+}
+
+// 切到「家长好友」页签时静默刷新一次，同时启动兜底轮询
+watch(tab, (v) => {
+  if (v === 'friends') { silentReloadFriends(); startFriendPoll() }
+  else { stopFriendPoll() }
+})
+
+onMounted(() => {
+  load()
+  unsubPresence = onMessage((msg) => {
+    if (msg.t !== 'presence') return
+    applyPresence(msg.userId, !!msg.online)
+  })
+})
+
+onBeforeUnmount(() => {
+  if (unsubPresence) { unsubPresence(); unsubPresence = null }
+  stopFriendPoll()
+})
 </script>
 
 <template>

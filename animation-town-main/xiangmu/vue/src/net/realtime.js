@@ -20,6 +20,13 @@ import { computed, ref } from 'vue'
 const RECONNECT_DELAY = 2000
 /** 退避上限倍数：2s,4s,6s,8s,10s,12s…（不再有"放弃"这一步） */
 const MAX_BACKOFF = 6
+/**
+ * 心跳间隔：每条连接每 25s 发一次 {t:'ping'}，服务端回 {t:'pong'}。
+ * 作用：1) 防止 NAT/代理把空闲 WebSocket 静默掐断；
+ *      2) 连接实际已死时，服务端写 pong 失败会尽快关闭会话，
+ *         避免注册表里留下"假在线"的僵尸会话。
+ */
+const HEARTBEAT_MS = 25000
 
 /** 每个账号的连接与状态：Map<userId, { ws, retry, manualClose, status }> */
 const sessions = new Map()
@@ -101,9 +108,11 @@ function open(userId, s) {
     s.retry = 0
     s.status = 'online'
     syncStatus()
+    startHeartbeat(s)
   }
   ws.onclose = () => {
     s.status = 'offline'
+    stopHeartbeat(s)
     if (s.ws === ws) s.ws = null
     syncStatus()
     if (s.manualClose) return
@@ -138,6 +147,25 @@ function open(userId, s) {
 function syncStatus() {
   const s = currentId ? sessions.get(currentId) : null
   status.value = s ? s.status : 'idle'
+}
+
+// ------------------------------------------------------------
+// 心跳保活
+// ------------------------------------------------------------
+function startHeartbeat(s) {
+  stopHeartbeat(s)
+  s.pingTimer = setInterval(() => {
+    if (s.ws && s.ws.readyState === 1) {
+      try { s.ws.send(JSON.stringify({ t: 'ping' })) } catch (e) { /* 发送失败等 onclose 处理 */ }
+    }
+  }, HEARTBEAT_MS)
+}
+
+function stopHeartbeat(s) {
+  if (s && s.pingTimer) {
+    clearInterval(s.pingTimer)
+    s.pingTimer = null
+  }
 }
 
 // ------------------------------------------------------------
@@ -220,6 +248,7 @@ export function close(userId = null) {
     const s = sessions.get(id)
     if (s) {
       s.manualClose = true
+      stopHeartbeat(s)
       if (s.ws) { try { s.ws.close() } catch (e) {} }
       s.ws = null
       sessions.delete(id)
@@ -236,6 +265,7 @@ export function close(userId = null) {
   }
   sessions.forEach((s) => {
     s.manualClose = true
+    stopHeartbeat(s)
     if (s.ws) { try { s.ws.close() } catch (e) {} }
   })
   sessions.clear()

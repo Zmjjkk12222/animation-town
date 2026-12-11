@@ -272,7 +272,9 @@ public class FriendServiceImpl extends ServiceImpl<FriendMapper, Friend> impleme
                 .count() > 0;
     }
 
-    private List<Long> friendIdsOf(Long userId) {
+    @Override
+    public List<Long> friendIdsOf(Long userId) {
+        checkUser(userId);
         return this.lambdaQuery()
                 .select(Friend::getFriendId)
                 .eq(Friend::getUserId, userId)

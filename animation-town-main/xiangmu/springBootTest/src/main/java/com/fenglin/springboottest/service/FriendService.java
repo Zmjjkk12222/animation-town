@@ -49,4 +49,10 @@ public interface FriendService {
      * 两人是否为好友（任一方向存在即算，正常情况双向都有）
      */
     boolean areFriends(Long userId, Long friendId);
+
+    /**
+     * 该用户所有好友的 id 列表。
+     * 供 WebSocket 上下线广播使用：某用户上线/离线时，通知TA的所有好友。
+     */
+    List<Long> friendIdsOf(Long userId);
 }
