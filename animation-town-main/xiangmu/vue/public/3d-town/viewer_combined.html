@@ -84,7 +84,8 @@
 
     const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
     renderer.setSize(innerWidth, innerHeight);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    // 像素比上限从 2 降到 1.5：2K/4K 屏填充像素减少约 44%，肉眼几乎无差别，帧率提升明显
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.14;
@@ -111,7 +112,8 @@
     const key = new THREE.DirectionalLight(0xfff3e0, 2.3);
     key.position.set(3, 5, 4);
     key.castShadow = true;
-    key.shadow.mapSize.set(2048,2048);
+    // 阴影贴图 2048→1024：阴影渲染开销降 75%，柔和阴影下肉眼差异很小
+    key.shadow.mapSize.set(1024,1024);
     key.shadow.camera.near = 0.1; key.shadow.camera.far = 20;
     key.shadow.camera.left=-3; key.shadow.camera.right=3;
     key.shadow.camera.top=3; key.shadow.camera.bottom=-3;
@@ -154,7 +156,8 @@
 
     // ===== 特效：花瓣 + 萤火虫 =====
     let petals, fireflies, effectsOn = true;
-    const PETAL_COUNT = 90, FIREFLY_COUNT = 46;
+    // 粒子数适度下调，减少每帧 JS 循环与 GPU 顶点更新开销（特效观感基本不变）
+    const PETAL_COUNT = 60, FIREFLY_COUNT = 32;
     const petalState = [], fireflyState = [];
 
     function buildEffects() {
@@ -286,8 +289,8 @@
         lamps.push({ bulb, halo, pl, phase:i*1.7, base:1.0 });
       });
 
-      // 建筑窗户透出的暖光点
-      const N = 150;
+      // 建筑窗户透出的暖光点（下调到 100，减少每帧顶点更新）
+      const N = 100;
       const wg = new THREE.BufferGeometry();
       const wp = new Float32Array(N*3), wc = new Float32Array(N*3);
       for (let i=0;i<N;i++) {
@@ -374,7 +377,10 @@
       // 小镇：保持 GLB 自带的 Y-up 朝向，归一化到 2.2，底部贴 y=0
       const town = wrapModel(townGLB);
       normalize(town, 2.2);
-      town.traverse(o => { if (o.isMesh) { o.castShadow=true; o.receiveShadow=true; } });
+      // 性能：小镇模型约 250 万顶点，若 castShadow=true 每帧要额外渲染一遍到阴影贴图，
+      // 是最大的 GPU 开销来源。关闭投射、保留接收阴影，昼夜/灯光/材质立体感不受影响。
+      // 如确实需要建筑投影，把下行 castShadow 改回 true（帧率会明显下降）。
+      town.traverse(o => { if (o.isMesh) { o.castShadow=false; o.receiveShadow=true; } });
       scene.add(town);
 
       // 小人：同样保持原朝向，底部贴 y=0，放到道路中央
@@ -386,7 +392,8 @@
       pivot.scale.setScalar(cs);
       pivot.position.set(baseX, GROUND_Y, baseZ);
       pivot.rotation.y = baseRy;
-      chibiWrap.traverse(o => { if (o.isMesh) o.castShadow = true; });
+      // 小人同样约 250 万顶点，关闭实时阴影投射以保帧率；小人本身在场景中央，视觉影响很小
+      chibiWrap.traverse(o => { if (o.isMesh) o.castShadow = false; });
       scene.add(pivot);
       window.__pivot = pivot;
 
@@ -481,6 +488,8 @@
     // ===== 动画循环 =====
     function animate() {
       requestAnimationFrame(animate);
+      // 页面切到后台时跳过渲染，避免后台标签页持续吃 GPU/CPU
+      if (document.hidden) { clock.getDelta(); return; }
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.elapsedTime;
 
